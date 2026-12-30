@@ -30,6 +30,7 @@ import {
 } from "../src/services/contractClauseService";
 
 const OUT = join(process.cwd(), "site");
+const SITE = "https://clauses.kineticgain.com";
 
 const pages: Record<string, string> = {
   "index.html": renderOverview(),
@@ -67,8 +68,21 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(join(OUT, "api", "dashboard"), { recursive: true });
 
 for (const [file, html] of Object.entries(pages)) {
-  writeFileSync(join(OUT, file), relativize(html), "utf8");
+  const url = `${SITE}/${file === "index.html" ? "" : file}`;
+  const page = relativize(html)
+    .replace(`rel="canonical" href="${SITE}/"`, `rel="canonical" href="${url}"`)
+    .replace(`property="og:url" content="${SITE}/"`, `property="og:url" content="${url}"`);
+  writeFileSync(join(OUT, file), page, "utf8");
 }
+writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, "utf8");
+const locs = Object.keys(pages)
+  .map((file) => `  <url><loc>${SITE}/${file === "index.html" ? "" : file}</loc></url>`)
+  .join("\n");
+writeFileSync(
+  join(OUT, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`,
+  "utf8"
+);
 for (const [file, data] of Object.entries(api)) {
   writeFileSync(join(OUT, file), `${JSON.stringify(data, null, 2)}\n`, "utf8");
 }
