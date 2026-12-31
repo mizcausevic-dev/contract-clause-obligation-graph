@@ -105,6 +105,7 @@ for (const [file, data] of Object.entries(api)) {
   writeFileSync(join(OUT, file), `${JSON.stringify(data, null, 2)}\n`, "utf8");
 }
 writeFileSync(join(OUT, ".nojekyll"), "");
+copyFileSync(join(process.cwd(), "assets", "apple-touch-icon.png"), join(OUT, "apple-touch-icon.png"));
 
 const cnameSrc = join(process.cwd(), "CNAME");
 if (existsSync(cnameSrc)) {
