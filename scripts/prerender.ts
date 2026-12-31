@@ -51,8 +51,22 @@ const linkMap: Array<[string, string]> = [
   ['href="/docs"', 'href="docs.html"']
 ];
 
+// One meta description per page; the home page keeps the default from src/.
+const descriptions: Record<string, string> = {
+  "clause-lane.html": "Sample clause lane: each contract clause with its owner, risk level and readiness for review.",
+  "obligation-graph.html": "Sample obligation graph: how contract obligations depend on each other and where they are blocked.",
+  "review-posture.html": "Sample review posture: blockers and owner actions to clear before contracts renew.",
+  "verification.html": "Verification notes for the contract clause obligation graph sample build.",
+  "docs.html": "Docs for the contract clause obligation graph: what it models and the page routes."
+};
+
 function relativize(html: string): string {
-  return linkMap.reduce((acc, [from, to]) => acc.split(from).join(to), html);
+  const linked = linkMap.reduce((acc, [from, to]) => acc.split(from).join(to), html);
+  // The route list on the docs page is plain text, so it needs the static file names too.
+  return linkMap.reduce((acc, [from, to]) => {
+    const route = from.slice(6, -1);
+    return route === "/" ? acc : acc.split(`<code>${route}</code>`).join(`<code>/${to.slice(6, -1)}</code>`);
+  }, linked);
 }
 
 const api: Record<string, unknown> = {
@@ -72,7 +86,11 @@ for (const [file, html] of Object.entries(pages)) {
   const page = relativize(html)
     .replace(`rel="canonical" href="${SITE}/"`, `rel="canonical" href="${url}"`)
     .replace(`property="og:url" content="${SITE}/"`, `property="og:url" content="${url}"`);
-  writeFileSync(join(OUT, file), page, "utf8");
+  const description = descriptions[file];
+  const withDescription = description
+    ? page.replace(/((?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"/g, `$1${description}"`)
+    : page;
+  writeFileSync(join(OUT, file), withDescription, "utf8");
 }
 writeFileSync(join(OUT, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`, "utf8");
 const locs = Object.keys(pages)
